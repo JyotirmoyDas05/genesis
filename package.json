@@ -12,6 +12,7 @@
     "dev:web": "node scripts/dev.mjs web",
     "dev:all": "node scripts/dev.mjs",
     "seed:demo": "node scripts/seed-demo.mjs",
+    "user:reset-password": "pnpm --filter @genesis/api exec tsx scripts/reset-password.mjs",
     "db:init": "sh scripts/pg.sh init",
     "db:start": "sh scripts/pg.sh start",
     "db:stop": "sh scripts/pg.sh stop",

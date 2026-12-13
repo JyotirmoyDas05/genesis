@@ -9,7 +9,7 @@ build/
 dist/
 *.tsbuildinfo
 next-env.d.ts
-
+document
 # API local file storage
 apps/api/data/
 

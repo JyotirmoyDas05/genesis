@@ -1,6 +1,7 @@
 import {
   BadRequestException,
   ForbiddenException,
+  NotFoundException,
   UnauthorizedException,
 } from "../common/errors.js";
 import { hashPassword, verifyPassword } from "../lib/password.js";
@@ -8,7 +9,9 @@ import { accessTokenExpiresInSeconds, signAccessToken } from "../lib/jwt.js";
 import {
   findUserById,
   findUserByUsernameOrEmail,
+  revokeAllRefreshTokensForUser,
   saveUser,
+  setUserPassword,
   touchUserLogin,
 } from "../store/prisma.js";
 import { toUserResponse } from "./user.service.js";
@@ -21,6 +24,7 @@ import {
 import { findRefreshToken } from "../store/prisma.js";
 import type {
   LoginInput,
+  ResetPasswordInput,
   SignupInput,
   TokenResponse,
   UserResponse,
@@ -105,6 +109,25 @@ export async function refresh(refreshToken: string): Promise<TokenResponse> {
 
 export async function logout(refreshToken: string): Promise<void> {
   await revokeToken(refreshToken);
+}
+
+/**
+ * Local-only password reset. Deliberately skips SMTP and any proof of
+ * ownership (no reset token, no old password): the app runs on one machine
+ * for one team, and the "forgot password" email loop does not exist here.
+ *
+ * Any caller who can reach `POST /api/auth/reset-password` can therefore set
+ * any account's password. Keep this API bound to localhost; if the app is
+ * ever deployed publicly, remove the route or require proof of ownership.
+ */
+export async function resetPassword(input: ResetPasswordInput): Promise<void> {
+  const user = await findUserByUsernameOrEmail(input.usernameOrEmail);
+  if (!user) {
+    throw new NotFoundException("No account found for that username or email");
+  }
+  await setUserPassword(user.id, hashPassword(input.newPassword), user.username);
+  // Drop all outstanding sessions: the previous password's logins end here.
+  await revokeAllRefreshTokensForUser(user.id);
 }
 
 export async function me(userId: string): Promise<UserResponse> {

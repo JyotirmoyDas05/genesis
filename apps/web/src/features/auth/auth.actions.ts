@@ -13,6 +13,7 @@ import {
 } from '@/server/http';
 import type {
   LoginRequest,
+  ResetPasswordRequest,
   SignupRequest,
   TokenResponse,
   UserResponse,
@@ -74,6 +75,45 @@ export async function signupAction(
 
   const result: ApiResponse<UserResponse> = await response.json();
   return { ok: true, data: result.data };
+}
+
+/**
+ * Local-only password reset. Sets a new password for the given account with
+ * no email round-trip and no old-password check, then drops every existing
+ * session for that user. It deliberately does NOT sign the caller in: they
+ * land back on /login and sign in with the new password.
+ */
+export async function resetPasswordAction(
+  request: ResetPasswordRequest,
+): Promise<ActionResult<null>> {
+  let response: Response;
+  try {
+    response = await fetch(`${SERVER_API_BASE_URL}/api/auth/reset-password`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(request),
+    });
+  } catch {
+    return { ok: false, error: `Cannot reach server at ${SERVER_API_BASE_URL}` };
+  }
+
+  if (!response.ok) {
+    const error = await response
+      .json()
+      .catch(() => ({ message: 'Password reset failed' }));
+    if (error.fieldErrors) {
+      const fieldErrorMessages = Object.entries(error.fieldErrors)
+        .map(([field, msgs]) => `${field}: ${(msgs as string[]).join(', ')}`)
+        .join('; ');
+      return {
+        ok: false,
+        error: `${error.message || 'Validation failed'}: ${fieldErrorMessages}`,
+      };
+    }
+    return { ok: false, error: error.message || 'Password reset failed' };
+  }
+
+  return { ok: true, data: null };
 }
 
 /**

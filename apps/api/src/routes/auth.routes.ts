@@ -2,10 +2,11 @@ import { Hono } from "hono";
 import { z } from "zod";
 import { BadRequestException } from "../common/errors.js";
 import { success } from "../common/response.js";
-import { login, logout, me, refresh, signup } from "../services/auth.service.js";
+import { login, logout, me, refresh, resetPassword, signup } from "../services/auth.service.js";
 import {
   loginSchema,
   refreshTokenSchema,
+  resetPasswordSchema,
   signupSchema,
 } from "../schemas/auth.schemas.js";
 import { authMiddleware } from "../middleware/auth.js";
@@ -61,4 +62,14 @@ authRoutes.post("/logout", async (c) => {
 authRoutes.get("/me", authMiddleware, async (c) => {
   const user = await me(c.get("userId"));
   return c.json(success(user), 200);
+});
+
+// Local-only password reset. No SMTP, no reset token — see
+// `resetPassword()` in `services/auth.service.ts` for the rationale and the
+// warning about exposing this route publicly.
+authRoutes.post("/reset-password", async (c) => {
+  const body = await c.req.json().catch(() => ({}));
+  const input = parseOrThrow(resetPasswordSchema, body);
+  await resetPassword(input);
+  return c.json(success(null, "Password updated. You can sign in now."), 200);
 });

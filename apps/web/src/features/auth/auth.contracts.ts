@@ -12,6 +12,12 @@ export interface LoginRequest {
     password: string;
 }
 
+/** Local-only reset: no email/token, just the account name and a new password. */
+export interface ResetPasswordRequest {
+    usernameOrEmail: string;
+    newPassword: string;
+}
+
 export interface TokenResponse {
     accessToken: string;
     refreshToken: string;

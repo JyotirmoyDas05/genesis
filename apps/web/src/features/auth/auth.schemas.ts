@@ -12,6 +12,24 @@ export const loginSchema = z.object({
 export type LoginFormValues = z.infer<typeof loginSchema>;
 
 /**
+ * Local-only password reset. There is no email verification step, so the form
+ * only has to confirm what gets written to the database. The 6-character
+ * minimum mirrors the API's `resetPasswordSchema`.
+ */
+export const resetPasswordSchema = z
+  .object({
+    usernameOrEmail: z.string().min(1, 'Email or username is required'),
+    newPassword: z.string().min(6, 'Password must be at least 6 characters'),
+    confirmPassword: z.string().min(1, 'Confirm your new password'),
+  })
+  .refine((data) => data.newPassword === data.confirmPassword, {
+    path: ['confirmPassword'],
+    message: 'Passwords do not match',
+  });
+
+export type ResetPasswordFormValues = z.infer<typeof resetPasswordSchema>;
+
+/**
  * Signup form. Mirrors the prior hand-rolled validateForm() in
  * src/app/signup/page.tsx so behaviour stays identical, but now lives
  * in one place next to the API request types.
