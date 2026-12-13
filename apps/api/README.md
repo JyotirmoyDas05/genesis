@@ -352,6 +352,7 @@ The frontend coref gateway drains cursor pages automatically so the editor can r
 | `POST` | `/api/auth/login` | Public | Accepts `usernameOrEmail` + `password`, returns access + refresh tokens. |
 | `POST` | `/api/auth/refresh` | Public (body token) | Rotates the refresh token and issues a new access token. |
 | `POST` | `/api/auth/logout` | Public (body token) | Revokes the refresh token; returns success even if it was already invalid. |
+| `POST` | `/api/auth/reset-password` | Public | **Local-only.** Sets a new password for `usernameOrEmail` with no email/token proof, unlocks the account, revokes all its sessions. |
 | `GET` | `/api/auth/me` | Bearer | Returns the current user. |
 
 ### 6.2 Signup rules
@@ -360,7 +361,7 @@ The frontend coref gateway drains cursor pages automatically so the editor can r
 - Duplicate username or email returns a generic message: `Unable to register. Please check your details.` This avoids account enumeration.
 - New users are `authProvider: "LOCAL"`, `emailVerified: false`, enabled, unlocked.
 - Signup does **not** log the user in. The frontend redirects to `/login?registered=true`.
-- There is no email verification, password reset, or OAuth flow in the backend yet.
+- There is no email verification, OAuth flow, or emailed password-reset link in the backend.
 
 ### 6.3 Login rules
 
@@ -407,6 +408,25 @@ Flow:
 5. If a server-side fetch gets a `401` mid-render, `serverFetch` throws `SessionExpiredError`; the page redirects to `/api/auth/end-session`, which clears cookies and redirects to `/login` (RSC cannot mutate cookies itself).
 
 This is why most backend calls must be made from the Next server, not the browser: JavaScript cannot read the HttpOnly cookie directly (the STOMP client gets a copy through a Server Action).
+
+### 6.6 Local password reset (no email)
+
+`POST /api/auth/reset-password` takes `{ usernameOrEmail, newPassword }` and writes the new password directly. It is meant for this single-machine deployment:
+
+- No SMTP, no reset link, no security question, no old-password check.
+- Clears `account_locked` and revokes every refresh token for the account, so existing browsers must sign in again (an already-issued access token still lives up to its remaining TTL).
+- Returns `404` for an unknown account and `400` for a password under 6 characters.
+- The browser flow is the `/forgot-password` page linked from the login form.
+
+> **Warning:** because it skips proof of ownership, anyone who can reach this route can set any account's password. Keep the API on localhost. If this app is ever exposed publicly, remove the route or require email verification first.
+
+When the API is not running, the same reset is available from the shell:
+
+```bash
+pnpm user:reset-password <username-or-email> [newPassword]
+```
+
+With no password argument it generates one and prints it. The script reads `.env.local` then `.env`, uses the same `hashPassword()` as login (bcrypt, or the scrypt fallback), and performs the same unlock + session revoke.
 
 ---
 
@@ -1582,6 +1602,7 @@ The gateways are marked `server-only`, so a client component cannot accidentally
 |---|---|---|---|
 | Log in | Login form -> `loginAction` | direct `fetch` (no session yet) | `POST /api/auth/login` |
 | Sign up | Signup form -> `signupAction` | direct `fetch` | `POST /api/auth/signup` |
+| Reset password | `/forgot-password` form -> `resetPasswordAction` | direct `fetch` | `POST /api/auth/reset-password` |
 | Load session | App layout / AuthProvider | `getSessionAction` -> `serverFetch` | `GET /api/auth/me` |
 | Log out | Header menu -> `logoutAction` | direct `fetch` + clear cookies | `POST /api/auth/logout` |
 | Home workspace list | Home page RSC | `listWorkspaces` -> `serverFetch` | `GET /api/workspaces` |

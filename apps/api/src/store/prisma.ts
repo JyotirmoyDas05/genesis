@@ -214,6 +214,27 @@ export async function touchUserLogin(userId: string): Promise<void> {
   });
 }
 
+/**
+ * Replace a user's password hash. Also clears `accountLocked`, so a locked-out
+ * account is usable again once the password is reset.
+ */
+export async function setUserPassword(
+  userId: string,
+  passwordHash: string,
+  actor: string,
+): Promise<void> {
+  const timestamp = now();
+  await prisma.user.update({
+    where: { id: userId },
+    data: {
+      password: passwordHash,
+      accountLocked: false,
+      updatedAt: timestamp,
+      updatedBy: actor,
+    },
+  });
+}
+
 // --- refresh tokens --------------------------------------------------------
 
 function mapRefreshToken(row: RefreshToken): RefreshTokenEntity {
@@ -265,6 +286,14 @@ export async function revokeRefreshToken(token: string): Promise<void> {
 
 export async function deleteRefreshToken(token: string): Promise<void> {
   await prisma.refreshToken.deleteMany({ where: { token } });
+}
+
+/** Invalidate every outstanding session (used after a password reset). */
+export async function revokeAllRefreshTokensForUser(userId: string): Promise<void> {
+  await prisma.refreshToken.updateMany({
+    where: { userId, revoked: false },
+    data: { revoked: true, updatedAt: now(), updated_by: AUDIT },
+  });
 }
 
 // --- workspaces --------------------------------------------------------------

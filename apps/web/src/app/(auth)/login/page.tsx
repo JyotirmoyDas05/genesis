@@ -145,7 +145,7 @@ export default function LoginPage() {
                 </span>
               </label>
               <Link
-                href="#"
+                href="/forgot-password"
                 className="text-primary hover:text-primary-dark transition-colors font-semibold"
               >
                 Forgot password?

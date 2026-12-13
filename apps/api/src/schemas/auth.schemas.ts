@@ -32,6 +32,18 @@ export const refreshTokenSchema = z.object({
   refreshToken: z.string().min(1),
 });
 
+/**
+ * Local-only password reset (see `auth.service.ts#resetPassword`). No email,
+ * no reset token: the caller proves nothing beyond knowing the account name.
+ * The password bound mirrors `signupSchema` so the two flows cannot diverge.
+ */
+export const resetPasswordSchema = z.object({
+  usernameOrEmail: z.string().min(1),
+  newPassword: z.string().min(6).max(100),
+});
+
+export type ResetPasswordInput = z.infer<typeof resetPasswordSchema>;
+
 export type RefreshTokenInput = z.infer<typeof refreshTokenSchema>;
 
 export interface UserResponse {

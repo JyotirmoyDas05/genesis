@@ -1,0 +1,18 @@
+{
+  "skills": {
+    "latex-document": {
+      "computedHash": "e06da746b55b544f6a46443be4ee8176854017c0c25d15efb1eb82102a74381f",
+      "installMode": "copy",
+      "source": "./.agents/skill-sources/latex-document",
+      "sourceType": "local"
+    },
+    "write-academic-report": {
+      "commit": "978070f793cc170df846b665218e0d96d8029bae",
+      "computedHash": "4a66059e40c8d56451e980c64f9ad95317ad8051105c806e04ce1007676aae9b",
+      "skillPath": "SKILL.md",
+      "source": "PHY041/claude-skill-write-academic-report",
+      "sourceType": "github"
+    }
+  },
+  "version": 2
+}
